@@ -3,7 +3,7 @@
 <head>
 	<meta charset="UTF-8">
 	<meta name="viewport" content="width=device-width, initial-scale=1.0">
-	<title>MongoDB 로그인</title>
+	<title>로그인</title>
 	<style>
 		* { box-sizing: border-box; }
 		body {
@@ -48,11 +48,20 @@
 			cursor: pointer;
 		}
 		button:hover { background: #2864d0; }
+		.links {
+			margin-top: 18px;
+			display: flex;
+			justify-content: center;
+			gap: 14px;
+			font-size: 13px;
+		}
+		.links a { color: #3977e8; text-decoration: none; }
+		.links a:hover { text-decoration: underline; }
 	</style>
 </head>
 <body>
 	<main class="login-card">
-		<h1>MongoDB 로그인</h1>
+		<h1>로그인</h1>
 		<p class="description">계정 정보를 입력해 주세요.</p>
 		<form action="/process/login" method="post">
 			<label for="id">이메일 (메일형식으로 입력하세요.)</label>
@@ -61,8 +70,13 @@
 			<label for="password">비밀번호</label>
 			<input id="password" name="password" type="password" autocomplete="current-password" placeholder="비밀번호를 입력하세요" required>
 
-			<button type="submit" value="로그인" name="">로그인</button>
+			<button type="submit">로그인</button>
 		</form>
+		<div class="links">
+			<a href="/public/adduser.html">사용자 추가</a>
+			<a href="/public/listuser.html">사용자 리스트</a>
+			<a href="/public/deleteuser.html">사용자 삭제</a>
+		</div>
 	</main>
 </body>
 </html>

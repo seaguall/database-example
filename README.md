@@ -1,14 +1,8 @@
 # dababase-example
 
-1. mongoos를 이용하여 MongoDB로 데이터베이스에 데이터를 저장하고 조회하기
-2. MySQL 데이터베이스에 데이터를 저장하고 조회하기
-
-## mongoose
-
-Elegant MongoDB object modeling for Node.js
-
-* mongoose 홈페이지 : [Go](https://mongoosejs.com)
-* read the docs : [See](https://mongoosejs.com/docs/guide.html)
+1. MongoDB, MySQL, postgreSQL로 데이터베이스에 데이터를 저장,수정,조회하기
+2. 파라미터( mongodb / mysql / postgresql ) 에 따라 해당 데이터베이스를 조작한다.
+3. 비밀번호는 암호화하여 저장한다.
 
 git clone으로 GitHub 원격저장소 내용 복제하기
 
@@ -21,28 +15,35 @@ git clone으로 GitHub 원격저장소 내용 복제하기
 
 # 프로그램 실행
 
-1. MongoDB 사용
-
-* 서버 실행
+## app.js에서 데이터베이스 선택
 
 ```sh
-> node app.js
+> node app.js mongodb
+> node app.js mysql
+> node app.js postgresql
 ```
 
-* 웹브라우저에서 사용자 추가
+파라미터를 생략하면 PostgreSQL로 실행됩니다.
 
-```sh
-http://localhost:3000/public/adduser.html
-```
-
-* 웹브라우저에서 로그인
+1. 웹브라우저에서 로그인
 
 ```sh
 http://localhost:3000/public/login.html
 ```
 
-2. MySQL 사용
+2. 웹브라우저에서 사용자 추가
 
 ```sh
-> node app2.js
+http://localhost:3000/public/adduser.html
 ```
+
+
+
+# 참고 :
+
+## * mongoose
+
+Elegant MongoDB object modeling for Node.js
+
+* mongoose 홈페이지 : [Go](https://mongoosejs.com)
+* read the docs : [See](https://mongoosejs.com/docs/guide.html)

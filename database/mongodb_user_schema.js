@@ -1,7 +1,7 @@
 /**
- * 데이터베이스 스키마를 정의하는 모듈
+ * 데이터베이스 스키마를 정의하는 모듈(mongoose 사용)
  *
- * @date 2026-11-10
+ * @date 2026-12-14
  * @author seaguall
  */
 
@@ -9,8 +9,7 @@ var crypto = require('crypto');
 
 var Schema = {};
 
-Schema.createSchema = function(mongoose) {
-	
+Schema.createSchema = function(mongoose) {	
 	// 스키마 정의
 	var UserSchema = mongoose.Schema({
 	    id: {type: String, required: true, unique: true, 'default':''},
@@ -28,6 +27,9 @@ Schema.createSchema = function(mongoose) {
 	  .virtual('password')
 	  .set(function(password) {
 	    this._password = password;
+	    if (typeof password !== 'string' || password.length === 0) {
+	      return;
+	    }
 	    this.salt = this.makeSalt();
 	    this.hashed_password = this.encryptPassword(password);
 	    console.log('virtual password의 set 호출됨 : ' + this.hashed_password);
@@ -77,15 +79,15 @@ Schema.createSchema = function(mongoose) {
 	
 	// 필수 속성에 대한 유효성 확인 (길이값 체크)
 	UserSchema.path('id').validate(function (id) {
-		return id.length;
+		return typeof id === 'string' && id.length > 0;
 	}, 'id 칼럼의 값이 없습니다.');
 	
 	UserSchema.path('name').validate(function (name) {
-		return name.length;
+		return typeof name === 'string' && name.length > 0;
 	}, 'name 칼럼의 값이 없습니다.');
 	
 	UserSchema.path('hashed_password').validate(function (hashed_password) {
-		return hashed_password.length;
+		return typeof hashed_password === 'string' && hashed_password.length > 0;
 	}, 'hashed_password 칼럼의 값이 없습니다.');
 	
 	   
@@ -100,6 +102,20 @@ Schema.createSchema = function(mongoose) {
 	UserSchema.static('findAll', function(callback) {
 		var query = this.find({}).exec();
 		if (callback) query.then(function(results) { callback(null, results); }, callback);
+		return query;
+	});
+
+	// 스키마에 static으로 updateById 메소드 추가
+	UserSchema.static('updateById', function(id, updateFields, callback) {
+		var query = this.updateOne({id:id}, {$set: updateFields}).exec();
+		if (callback) query.then(function(result) { callback(null, result); }, callback);
+		return query;
+	});
+
+	// 스키마에 static으로 deleteById 메소드 추가
+	UserSchema.static('deleteById', function(id, callback) {
+		var query = this.deleteOne({id:id}).exec();
+		if (callback) query.then(function(result) { callback(null, result); }, callback);
 		return query;
 	});
 	

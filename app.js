@@ -1,105 +1,176 @@
 /**
- * mongoose를 이용한 MongoDB 데이터베이스 사용하기
+ * PostgreSQL / MySQL / MongoDB 데이터베이스 사용하기
  * 
- * 비밀번호 암호화와 입력값 유효성 확인
- * 모듈화 적용.
+ * 파라미터(PostgreSQL, MySQL, MongoDB)에 따라 해당 데이터베이스 다루기
+ * 
  *
  * 웹브라우저에서 아래 주소의 페이지를 열고 웹페이지에서 요청
- * (먼저 사용자 추가 후 로그인해야 함)
  *    http://localhost:3000/public/login.html
  *    http://localhost:3000/public/adduser.html
+ *    http://localhost:3000/public/listuser.html
  *
- * @date 2016-11-10
+ * @date 2026-12-14
  * @author seaguall
  */
 
-// Express 기본 모듈 불러오기
-var express = require('express')
-  , http = require('http')
-  , path = require('path');
+var databaseType = typeof process.argv[2] === 'undefined'
+    ? 'postgresql'
+    : process.argv[2].trim().toLowerCase();
 
-// Express의 미들웨어 불러오기
-var bodyParser = require('body-parser')
-  , cookieParser = require('cookie-parser')
-  , static = require('serve-static');
+if (databaseType === 'mongo') {
+    databaseType = 'mongodb';
+} else if (databaseType === 'postgres') {
+    databaseType = 'postgresql';
+}
+
+if (process.argv.length > 3) {
+    console.error('사용법: node app.js [mongo|mysql|postgresql]');
+    process.exitCode = 1;
+    return;
+}
+
+if (databaseType === 'mongodb') {
+    console.log('MongoDB 앱을 시작합니다.');
+} else if (databaseType === 'mysql') {
+    console.log('MySQL 앱을 시작합니다.');
+} else if (databaseType === 'postgresql') {
+    console.log('PostgreSQL 앱을 시작합니다.');
+} else {
+    console.error('지원하지 않는 데이터베이스입니다: ' + databaseType);
+    console.error('사용법: node app.js [mongo|mysql|postgresql]');
+    process.exitCode = 1;
+    return;
+}
+
+// 익스프레스 기본 모듈 불러오기
+var express = require('express'), http = require('http'), path = require('path');
+
+// Express 미들웨어 불러오기
+var bodyParser = require('body-parser');
+var cookieParser = require('cookie-parser');
+var static = require('serve-static');
 
 // 에러 핸들러 모듈 사용
 var expressErrorHandler = require('express-error-handler');
 
 // Session 미들웨어 불러오기
 var expressSession = require('express-session');
- 
-// 모듈로 분리한 설정 파일 불러오기
-var config = require('./config');
-
-// 모듈로 분리한 데이터베이스 파일 불러오기
-var database = require('./database/database');
-
-// 모듈로 분리한 라우팅 파일 불러오기
-var route_loader = require('./routes/route_loader');
 
 // 익스프레스 객체 생성
 var app = express();
 
-//===== 서버 변수 설정 및 static으로 public 폴더 설정  =====//
-console.log('config.server_port : %d', config.server_port);
-app.set('port', process.env.PORT || 3000);
-
-// body-parser를 이용해 application/x-www-form-urlencoded 파싱
-app.use(bodyParser.urlencoded({ extended: false }))
-
 // body-parser를 이용해 application/json 파싱
-app.use(bodyParser.json())
+app.use(bodyParser.json());
+// body-parser를 이용해 application/x-www-form-urlencoded 파싱
+app.use(bodyParser.urlencoded({ extended: false }));
 
 // public 폴더를 static으로 오픈
 app.use('/public', static(path.join(__dirname, 'public')));
- 
+app.use(static(path.join(__dirname, 'public')));
+
 // cookie-parser 설정
 app.use(cookieParser());
 
-// 세션 설정
 app.use(expressSession({
-	secret:'my key',
-	resave:true,
-	saveUninitialized:true
+  secret: 'my_key',
+  resave: true,
+  saveUninitialized: true
 }));
+
+var config = "";
+var database = "";
+var route_loader = "";
+
+// databaseType에 따라 데이터베이스 모듈을 불러옴
+if (databaseType == 'postgresql') {
+  // PostgreSQL 설정
+  // 모듈로 분리한 설정 파일 불러오기
+  config = require('./config/postgresql_config.js');
+
+  // 모듈로 분리한 데이터베이스 파일 불러오기
+  database = require('./database/postgresql_database.js');
+
+  // 모듈로 분리한 라우팅 파일 불러오기
+  route_loader = require('./routes/postgresql_route_loader.js');
+
+} else if (databaseType == 'mongodb') {
+  // MongoDB 설정
+  // 모듈로 분리한 설정 파일 불러오기
+  config = require('./config/mongodb_config.js');
+
+  // 모듈로 분리한 데이터베이스 파일 불러오기
+  database = require('./database/mongodb_database.js');
+
+  // 모듈로 분리한 라우팅 파일 불러오기
+  route_loader = require('./routes/mongodb_route_loader.js');
+  
+} else if (databaseType == 'mysql') {
+  // MySQL 설정
+  // 모듈로 분리한 설정 파일 불러오기
+  config = require('./config/mysql_config.js');
+
+  // 모듈로 분리한 데이터베이스 파일 불러오기
+  database = require('./database/mysql_database.js');
+
+  // 모듈로 분리한 라우팅 파일 불러오기
+  route_loader = require('./routes/mysql_route_loader');
+}
 
 // 라우팅 정보를 읽어들여 라우팅 설정
 route_loader.init(app, express.Router());
 
+
 // 404 에러 페이지 처리
-var errorHandler = expressErrorHandler({
- static: {
-   '404': './public/404.html'
- }
+var errorHandlerInstance = expressErrorHandler({
+  static: {
+    '404': './public/404.html'
+  }
+});
+app.use(expressErrorHandler.httpError(404));
+app.use(errorHandlerInstance);
+
+//=== 서버 시작 ===//
+
+// 기본 속성 설정
+app.set('port', process.env.PORT || config.server_port || 3000);
+
+// 서버 시작
+var server = http.createServer(app).listen(app.get('port'), function() {
+    console.log('Express server listening on port ' + app.get('port'));
+
+    // 데이터베이스 연결
+    database.init(app, config);
 });
 
-app.use( expressErrorHandler.httpError(404) );
-app.use( errorHandler );
-
-//===== 서버 시작 =====//
 // 프로세스 종료 시에 데이터베이스 연결 해제
-var server;
-
-process.on('SIGTERM', function () {
+function shutdown() {
     console.log("프로세스가 종료됩니다.");
-	server.close(function(err) {
-		if (err) {
-			console.error('Express 서버 종료 중 에러가 발생했습니다.', err);
-		}
-		if (database) {
-			database.close().catch(function(closeErr) {
-				console.error('데이터베이스 연결 종료 중 에러가 발생했습니다.', closeErr);
-			});
-		}
-	});
-});
+    server.close(function(err) {
+        if (err) {
+            console.error('Express 서버 종료 중 에러가 발생했습니다.', err);
+        }
+        if (database && typeof database.close === 'function') {
+            database.close()
+                .catch(function(closeErr) {
+                    console.error('데이터베이스 연결 종료 중 에러가 발생했습니다.', closeErr);
+                })
+                .finally(function() {
+                    process.exit(err ? 1 : 0);
+                });
+        } else {
+            process.exit(err ? 1 : 0);
+        }
+    });
+}
 
-// Express 서버 시작
-server = http.createServer(app);
-server.listen(app.get('port'), function(){
-  console.log('서버가 시작되었습니다. 포트 : ' + app.get('port'));
+process.on('SIGTERM', shutdown);
+process.on('SIGINT', shutdown);
 
-  // 데이터베이스 초기화
-  database.init(app, config);  
+app.on('close', function() {
+    console.log("Express 서버 객체가 종료됩니다.");
+    if (database && typeof database.close === 'function') {
+        database.close().catch(function(closeErr) {
+            console.error('데이터베이스 연결 종료 중 에러가 발생했습니다.', closeErr);
+        });
+    }
 });
