@@ -1,12 +1,12 @@
 /**
  * 데이터베이스 스키마 로딩
- * 기본 파일이며 개발자 수정 필요없음
+ * mysql의 서버의 계정이 caching_sha2_password를 지원하지 않아서 mysql2를 사용함
  *
  * @date 2026-12-14
  * @author seaguall
  */
 
-var mysql = require('mysql');
+var mysql = require('mysql2');
 
 // database 객체에 db, schema, model 모두 추가
 var database = {};
